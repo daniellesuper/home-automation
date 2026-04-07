@@ -1,0 +1,143 @@
+# ============================================================
+# Scenes — Home Automation v1
+# HAOS 2024.x+ syntax
+# Each scene captures exact device states to restore on demand
+# ============================================================
+
+# ── GOOD NIGHT ───────────────────────────────────────────────
+- id: "scene_good_night"
+  name: "Good Night"
+  icon: mdi:sleep
+  entities:
+    light.living_room:
+      state: "off"
+    light.kitchen:
+      state: "off"
+    light.hallway:
+      state: "off"
+    light.bedroom:
+      state: "off"
+    light.office:
+      state: "off"
+    light.govee_living_room_strip:
+      state: "off"
+    light.govee_bedroom_strip:
+      state: "off"
+    switch.living_room_tv_plug:
+      state: "off"
+    switch.kitchen_counter_plug:
+      state: "off"
+    switch.office_desk_plug:
+      state: "off"
+
+# ── MOVIE MODE ───────────────────────────────────────────────
+- id: "scene_movie_mode"
+  name: "Movie Mode"
+  icon: mdi:television-play
+  entities:
+    light.living_room:
+      state: "on"
+      brightness: 38        # ~15% of 255
+      color_temp: 370       # 2700K in mireds
+    light.govee_living_room_strip:
+      state: "on"
+      brightness: 102       # ~40% of 255
+      rgb_color: [30, 30, 120]
+    light.kitchen:
+      state: "off"
+    light.office:
+      state: "off"
+    light.hallway:
+      state: "off"
+    switch.living_room_tv_plug:
+      state: "on"
+
+# ── MORNING ──────────────────────────────────────────────────
+- id: "scene_morning"
+  name: "Morning"
+  icon: mdi:weather-sunny
+  entities:
+    light.living_room:
+      state: "on"
+      brightness: 229       # ~90% of 255
+      color_temp: 182       # 5500K in mireds
+    light.kitchen:
+      state: "on"
+      brightness: 229
+      color_temp: 182
+    light.hallway:
+      state: "on"
+      brightness: 204       # ~80%
+      color_temp: 182
+    light.office:
+      state: "on"
+      brightness: 229
+      color_temp: 182
+    light.govee_living_room_strip:
+      state: "on"
+      brightness: 178       # ~70%
+      color_temp: 182
+    light.govee_bedroom_strip:
+      state: "off"
+
+# ── EVENING RELAX ────────────────────────────────────────────
+- id: "scene_evening_relax"
+  name: "Evening Relax"
+  icon: mdi:candle
+  entities:
+    light.living_room:
+      state: "on"
+      brightness: 128       # ~50%
+      color_temp: 333       # 3000K in mireds
+    light.kitchen:
+      state: "on"
+      brightness: 102       # ~40%
+      color_temp: 370       # 2700K
+    light.hallway:
+      state: "on"
+      brightness: 76        # ~30%
+      color_temp: 370
+    light.office:
+      state: "off"
+    light.govee_living_room_strip:
+      state: "on"
+      brightness: 128
+      color_temp: 370
+    light.govee_bedroom_strip:
+      state: "on"
+      brightness: 76
+      rgb_color: [120, 60, 20]
+
+# ── ALL ON ───────────────────────────────────────────────────
+- id: "scene_all_on"
+  name: "All On"
+  icon: mdi:lightbulb-group
+  entities:
+    light.living_room:
+      state: "on"
+      brightness: 255
+      color_temp: 250       # 4000K neutral
+    light.kitchen:
+      state: "on"
+      brightness: 255
+      color_temp: 250
+    light.hallway:
+      state: "on"
+      brightness: 255
+      color_temp: 250
+    light.bedroom:
+      state: "on"
+      brightness: 255
+      color_temp: 250
+    light.office:
+      state: "on"
+      brightness: 255
+      color_temp: 250
+    light.govee_living_room_strip:
+      state: "on"
+      brightness: 204
+      color_temp: 250
+    light.govee_bedroom_strip:
+      state: "on"
+      brightness: 204
+      color_temp: 250

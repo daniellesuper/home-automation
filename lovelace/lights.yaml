@@ -1,0 +1,268 @@
+# ============================================================
+# Lovelace — Lights Dashboard
+# Full lighting control per room with brightness + color temp
+# Requires HACS cards: mushroom, button-card
+# ============================================================
+
+title: Lights
+views:
+  - title: Lights
+    path: lights
+    icon: mdi:lightbulb-group
+    panel: false
+    badges: []
+    cards:
+      # ── Header: All lights summary + master controls ───────
+      - type: horizontal-stack
+        cards:
+          - type: custom:mushroom-template-card
+            primary: >
+              {% set on_count = expand('group.all_lights') | selectattr('state','eq','on') | list | count %}
+              {{ on_count }} light{% if on_count != 1 %}s{% endif %} on
+            secondary: >
+              {% set on_count = expand('group.all_lights') | selectattr('state','eq','on') | list | count %}
+              {% set total = expand('group.all_lights') | list | count %}
+              {{ total - on_count }} off
+            icon: mdi:lightbulb-group
+            icon_color: amber
+            tap_action:
+              action: none
+
+          - type: custom:button-card
+            name: "All Off"
+            icon: mdi:lightbulb-off
+            color_type: card
+            color: "rgba(80,80,80,0.7)"
+            styles:
+              card:
+                - border-radius: 12px
+                - height: 60px
+              icon:
+                - width: 24px
+                - color: white
+              name:
+                - color: white
+                - font-size: 13px
+            tap_action:
+              action: call-service
+              service: light.turn_off
+              service_data:
+                entity_id: all
+
+          - type: custom:button-card
+            name: "All On"
+            icon: mdi:lightbulb-group
+            color_type: card
+            color: "rgba(255,160,40,0.85)"
+            styles:
+              card:
+                - border-radius: 12px
+                - height: 60px
+              icon:
+                - width: 24px
+                - color: white
+              name:
+                - color: white
+                - font-size: 13px
+            tap_action:
+              action: call-service
+              service: scene.turn_on
+              service_data:
+                entity_id: scene.all_on
+
+      # ── Living Room ────────────────────────────────────────
+      - type: vertical-stack
+        cards:
+          - type: custom:mushroom-title-card
+            title: Living Room
+            subtitle: Kasa bulbs + Govee strip
+
+          - type: custom:mushroom-light-card
+            entity: light.living_room
+            name: "Living Room Overhead"
+            show_brightness_control: true
+            show_color_temp_control: true
+            show_color_control: false
+            collapsible_controls: false
+            use_light_color: true
+
+          - type: custom:mushroom-light-card
+            entity: light.govee_living_room_strip
+            name: "Govee LED Strip"
+            show_brightness_control: true
+            show_color_temp_control: true
+            show_color_control: true
+            collapsible_controls: false
+            use_light_color: true
+
+          # Scene presets for this room
+          - type: horizontal-stack
+            cards:
+              - type: custom:button-card
+                name: "Movie"
+                icon: mdi:television-play
+                color_type: card
+                color: "rgba(50,50,100,0.7)"
+                styles:
+                  card: [border-radius: 8px, height: 50px]
+                  name: [color: white, font-size: 12px]
+                  icon: [color: white, width: 20px]
+                tap_action:
+                  action: call-service
+                  service: scene.turn_on
+                  service_data:
+                    entity_id: scene.movie_mode
+
+              - type: custom:button-card
+                name: "Relax"
+                icon: mdi:candle
+                color_type: card
+                color: "rgba(180,80,20,0.7)"
+                styles:
+                  card: [border-radius: 8px, height: 50px]
+                  name: [color: white, font-size: 12px]
+                  icon: [color: white, width: 20px]
+                tap_action:
+                  action: call-service
+                  service: scene.turn_on
+                  service_data:
+                    entity_id: scene.evening_relax
+
+              - type: custom:button-card
+                name: "Bright"
+                icon: mdi:white-balance-sunny
+                color_type: card
+                color: "rgba(200,150,0,0.7)"
+                styles:
+                  card: [border-radius: 8px, height: 50px]
+                  name: [color: white, font-size: 12px]
+                  icon: [color: white, width: 20px]
+                tap_action:
+                  action: call-service
+                  service: light.turn_on
+                  service_data:
+                    entity_id: light.living_room
+                    brightness_pct: 100
+                    color_temp_kelvin: 4500
+
+      # ── Bedroom ────────────────────────────────────────────
+      - type: vertical-stack
+        cards:
+          - type: custom:mushroom-title-card
+            title: Bedroom
+            subtitle: Kasa bulbs + Govee strip
+
+          - type: custom:mushroom-light-card
+            entity: light.bedroom
+            name: "Bedroom Overhead"
+            show_brightness_control: true
+            show_color_temp_control: true
+            show_color_control: false
+            collapsible_controls: false
+            use_light_color: true
+
+          - type: custom:mushroom-light-card
+            entity: light.govee_bedroom_strip
+            name: "Govee Bedroom Strip"
+            show_brightness_control: true
+            show_color_temp_control: true
+            show_color_control: true
+            collapsible_controls: false
+            use_light_color: true
+
+          - type: horizontal-stack
+            cards:
+              - type: custom:button-card
+                name: "Sleep"
+                icon: mdi:sleep
+                color_type: card
+                color: "rgba(30,30,80,0.8)"
+                styles:
+                  card: [border-radius: 8px, height: 50px]
+                  name: [color: white, font-size: 12px]
+                  icon: [color: white, width: 20px]
+                tap_action:
+                  action: call-service
+                  service: light.turn_on
+                  service_data:
+                    entity_id: light.bedroom
+                    brightness_pct: 10
+                    color_temp_kelvin: 2200
+
+              - type: custom:button-card
+                name: "Wake Up"
+                icon: mdi:weather-sunset-up
+                color_type: card
+                color: "rgba(200,120,0,0.7)"
+                styles:
+                  card: [border-radius: 8px, height: 50px]
+                  name: [color: white, font-size: 12px]
+                  icon: [color: white, width: 20px]
+                tap_action:
+                  action: call-service
+                  service: script.morning_wake_up
+
+              - type: custom:button-card
+                name: "Off"
+                icon: mdi:lightbulb-off
+                color_type: card
+                color: "rgba(60,60,60,0.7)"
+                styles:
+                  card: [border-radius: 8px, height: 50px]
+                  name: [color: white, font-size: 12px]
+                  icon: [color: white, width: 20px]
+                tap_action:
+                  action: call-service
+                  service: light.turn_off
+                  service_data:
+                    entity_id:
+                      - light.bedroom
+                      - light.govee_bedroom_strip
+
+      # ── Kitchen ────────────────────────────────────────────
+      - type: vertical-stack
+        cards:
+          - type: custom:mushroom-title-card
+            title: Kitchen
+
+          - type: custom:mushroom-light-card
+            entity: light.kitchen
+            name: "Kitchen Lights"
+            show_brightness_control: true
+            show_color_temp_control: true
+            collapsible_controls: false
+            use_light_color: true
+
+      # ── Hallway ────────────────────────────────────────────
+      - type: vertical-stack
+        cards:
+          - type: custom:mushroom-title-card
+            title: Hallway
+            subtitle: Auto-controlled by motion sensor
+
+          - type: custom:mushroom-light-card
+            entity: light.hallway
+            name: "Hallway Light"
+            show_brightness_control: true
+            show_color_temp_control: true
+            collapsible_controls: false
+            use_light_color: true
+
+          - type: custom:mushroom-entity-card
+            entity: binary_sensor.hallway_motion
+            name: "Motion Sensor"
+            icon: mdi:motion-sensor
+
+      # ── Office ─────────────────────────────────────────────
+      - type: vertical-stack
+        cards:
+          - type: custom:mushroom-title-card
+            title: Office
+
+          - type: custom:mushroom-light-card
+            entity: light.office
+            name: "Office Light"
+            show_brightness_control: true
+            show_color_temp_control: true
+            collapsible_controls: false
+            use_light_color: true

@@ -1,0 +1,179 @@
+# ============================================================
+# Scripts — Reusable HA Scripts
+# HAOS 2024.x+ syntax
+# Called from automations, dashboard buttons, or voice commands
+# ============================================================
+
+# ── TRIGGER GOOD NIGHT ───────────────────────────────────────
+trigger_good_night:
+  alias: "Trigger Good Night"
+  description: "Fires the good_night_triggered event consumed by the Good Night automation."
+  icon: mdi:sleep
+  mode: single
+  sequence:
+    - event: good_night_triggered
+      event_data: {}
+
+# ── TRIGGER ALL OFF ──────────────────────────────────────────
+trigger_all_off:
+  alias: "Trigger All Off"
+  description: "Fires the all_off_triggered event — kills every light and switch."
+  icon: mdi:power-off
+  mode: single
+  sequence:
+    - event: all_off_triggered
+      event_data: {}
+
+# ── TOGGLE MOVIE MODE ────────────────────────────────────────
+toggle_movie_mode:
+  alias: "Toggle Movie Mode"
+  description: "Toggles the movie_mode input_boolean, which drives the Movie Mode automations."
+  icon: mdi:television-play
+  mode: single
+  sequence:
+    - service: input_boolean.toggle
+      target:
+        entity_id: input_boolean.movie_mode
+
+# ── FLASH A LIGHT (notification helper) ──────────────────────
+flash_light:
+  alias: "Flash Light"
+  description: "Flash a specific light 3 times as a visual alert. Pass entity_id as a field."
+  icon: mdi:flash
+  mode: parallel
+  max: 3
+  fields:
+    entity_id:
+      description: "The light entity to flash."
+      required: true
+      example: "light.hallway"
+  sequence:
+    - repeat:
+        count: 3
+        sequence:
+          - service: light.turn_on
+            target:
+              entity_id: "{{ entity_id }}"
+            data:
+              brightness_pct: 100
+          - delay:
+              milliseconds: 300
+          - service: light.turn_off
+            target:
+              entity_id: "{{ entity_id }}"
+          - delay:
+              milliseconds: 300
+    # Restore original state approximation (turn back on at moderate brightness)
+    - service: light.turn_on
+      target:
+        entity_id: "{{ entity_id }}"
+      data:
+        brightness_pct: 60
+
+# ── SET ROOM TO SPECIFIC KELVIN ───────────────────────────────
+set_room_color_temp:
+  alias: "Set Room Color Temperature"
+  description: "Set all lights in a room to a specific color temperature and brightness."
+  icon: mdi:thermometer
+  mode: parallel
+  max: 5
+  fields:
+    room:
+      description: "Light entity or group (e.g., light.living_room)"
+      required: true
+      example: "light.living_room"
+    kelvin:
+      description: "Color temperature in Kelvin (2200–6500)"
+      required: true
+      example: 4000
+    brightness_pct:
+      description: "Brightness percentage (1–100)"
+      required: false
+      default: 75
+      example: 75
+  sequence:
+    - service: light.turn_on
+      target:
+        entity_id: "{{ room }}"
+      data:
+        color_temp_kelvin: "{{ kelvin }}"
+        brightness_pct: "{{ brightness_pct | default(75) }}"
+        transition: 2
+
+# ── MORNING WAKE-UP ROUTINE ───────────────────────────────────
+morning_wake_up:
+  alias: "Morning Wake-Up"
+  description: "Gradually brighten lights from 0 to 90% over 10 minutes to simulate sunrise."
+  icon: mdi:weather-sunset-up
+  mode: single
+  sequence:
+    - service: light.turn_on
+      target:
+        entity_id:
+          - light.bedroom
+          - light.hallway
+      data:
+        brightness_pct: 5
+        color_temp_kelvin: 2200
+        transition: 1
+    - delay:
+        minutes: 2
+    - service: light.turn_on
+      target:
+        entity_id:
+          - light.bedroom
+          - light.hallway
+      data:
+        brightness_pct: 30
+        color_temp_kelvin: 2700
+        transition: 60
+    - delay:
+        minutes: 3
+    - service: light.turn_on
+      target:
+        entity_id:
+          - light.bedroom
+          - light.hallway
+      data:
+        brightness_pct: 60
+        color_temp_kelvin: 3500
+        transition: 60
+    - delay:
+        minutes: 3
+    - service: light.turn_on
+      target:
+        entity_id:
+          - light.bedroom
+          - light.hallway
+          - light.kitchen
+      data:
+        brightness_pct: 90
+        color_temp_kelvin: 5500
+        transition: 60
+    - service: input_boolean.turn_off
+      target:
+        entity_id: input_boolean.good_night_active
+
+# ── ENERGY REPORT ────────────────────────────────────────────
+daily_energy_report:
+  alias: "Daily Energy Report"
+  description: "Posts a persistent notification with today's energy summary."
+  icon: mdi:lightning-bolt
+  mode: single
+  sequence:
+    - service: persistent_notification.create
+      data:
+        title: "⚡ Daily Energy Report"
+        message: >
+          Living Room TV: {{ states('sensor.living_room_tv_plug_today_energy') | default('N/A') }} kWh
+          Kitchen Counter: {{ states('sensor.kitchen_counter_plug_today_energy') | default('N/A') }} kWh
+          Office Desk: {{ states('sensor.office_desk_plug_today_energy') | default('N/A') }} kWh
+          Bedroom: {{ states('sensor.bedroom_plug_today_energy') | default('N/A') }} kWh
+          
+          Total (monitored plugs): ~{{ [
+            states('sensor.living_room_tv_plug_today_energy') | float(0),
+            states('sensor.kitchen_counter_plug_today_energy') | float(0),
+            states('sensor.office_desk_plug_today_energy') | float(0),
+            states('sensor.bedroom_plug_today_energy') | float(0)
+          ] | sum | round(3) }} kWh
+        notification_id: "daily_energy"

@@ -1,0 +1,101 @@
+# ============================================================
+# ESPHome — Hallway PIR Motion Sensor
+# Hardware: ESP8266 (NodeMCU or Wemos D1 Mini) + HC-SR501 PIR
+# ESPHome 2024.x+ API (not legacy)
+# ============================================================
+
+esphome:
+  name: hallway-motion
+  friendly_name: Hallway Motion Sensor
+  comment: "PIR motion sensor in hallway — triggers lighting automations"
+
+esp8266:
+  board: d1_mini     # Change to nodemcuv2 if using NodeMCU
+
+# ── Wi-Fi ────────────────────────────────────────────────────
+wifi:
+  ssid: !secret wifi_ssid
+  password: !secret wifi_password
+  # Static IP — must match your DHCP reservation
+  manual_ip:
+    static_ip: 192.168.1.101
+    gateway: 192.168.1.1
+    subnet: 255.255.255.0
+  # Fallback hotspot if Wi-Fi fails — DISABLE IN PRODUCTION
+  ap:
+    ssid: "Hallway Motion Fallback"
+    password: !secret ap_fallback_password
+
+# ── Captive portal (used only for initial setup) ─────────────
+captive_portal:
+
+# ── Logging ──────────────────────────────────────────────────
+logger:
+  level: WARN    # Reduce log spam once stable
+
+# ── Home Assistant API (native — no MQTT needed) ─────────────
+api:
+  encryption:
+    key: !secret hallway_motion_api_key
+
+# ── OTA Updates ──────────────────────────────────────────────
+ota:
+  - platform: esphome
+    password: !secret ota_password
+
+# ── Status LED (built-in on D1 Mini = GPIO2, active LOW) ─────
+status_led:
+  pin:
+    number: GPIO2
+    inverted: true
+
+# ── Binary Sensor — PIR Motion ───────────────────────────────
+# HC-SR501 wiring:
+#   VCC → 5V pin (VIN on D1 Mini)
+#   GND → GND
+#   OUT → D5 (GPIO14)
+binary_sensor:
+  - platform: gpio
+    pin:
+      number: GPIO14    # D5 on D1 Mini
+      mode:
+        input: true
+    name: "Hallway Motion"
+    device_class: motion
+    # Debounce: HC-SR501 hold time (adjust pot on module, typically 5-60s)
+    # ESPHome delay_off ensures HA sees the "off" state only after sensor clears
+    filters:
+      - delayed_off: 30s
+    # Icon shown in HA
+    icon: mdi:motion-sensor
+    # Report state on startup
+    publish_initial_state: true
+
+  # ── Connectivity watchdog ───────────────────────────────────
+  - platform: status
+    name: "Hallway Motion Sensor Status"
+    device_class: connectivity
+
+# ── Sensor — Wi-Fi Signal Strength ───────────────────────────
+sensor:
+  - platform: wifi_signal
+    name: "Hallway Motion WiFi Signal"
+    update_interval: 60s
+    icon: mdi:wifi
+
+  - platform: uptime
+    name: "Hallway Motion Uptime"
+    update_interval: 60s
+
+# ── Text Sensor — IP Address ──────────────────────────────────
+text_sensor:
+  - platform: wifi_info
+    ip_address:
+      name: "Hallway Motion IP Address"
+    ssid:
+      name: "Hallway Motion SSID"
+
+# ── Time Sync ─────────────────────────────────────────────────
+time:
+  - platform: homeassistant
+    id: homeassistant_time

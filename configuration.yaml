@@ -1,0 +1,139 @@
+# ============================================================
+# Home Assistant Configuration — Pi 3B+ Optimized
+# HAOS 2024.x+ compatible
+# Principle: local-only, no cloud, minimal memory footprint
+# ============================================================
+
+homeassistant:
+  name: Home
+  latitude: !secret home_latitude
+  longitude: !secret home_longitude
+  elevation: !secret home_elevation
+  unit_system: imperial
+  currency: USD
+  country: US
+  time_zone: America/New_York
+  # Allowlist for external packages (none needed for local-only)
+  allowlist_external_dirs:
+    - /config
+    - /media
+
+# ── Core components (explicit, no default_config blob) ──────
+frontend:
+  themes: !include_dir_merge_named themes/
+  extra_module_url:
+    - /hacsfiles/mushroom/mushroom.js
+    - /hacsfiles/button-card/button-card.js
+
+config:
+person:
+scene: !include scenes.yaml
+script: !include scripts.yaml
+automation: !include automations.yaml
+
+# ── HTTP ────────────────────────────────────────────────────
+http:
+  # No SSL termination needed on LAN; keep it simple
+  ip_ban_enabled: true
+  login_attempts_threshold: 5
+  use_x_forwarded_for: false
+
+# ── Recorder — critical Pi 3B+ tuning ───────────────────────
+# Keeps SQLite DB small, reduces SD/SSD write pressure
+recorder:
+  db_url: sqlite:////config/home-assistant_v2.db
+  purge_keep_days: 7
+  commit_interval: 30
+  include:
+    domains:
+      - light
+      - switch
+      - sensor
+      - binary_sensor
+      - climate
+      - energy
+      - input_boolean
+  exclude:
+    event_types:
+      - call_service
+      - state_changed_event
+    domains:
+      - automation
+      - updater
+      - persistent_notification
+    entity_globs:
+      - sensor.sun_*
+      - sensor.time_*
+
+# ── Logbook ─────────────────────────────────────────────────
+logbook:
+  exclude:
+    domains:
+      - automation
+      - updater
+    entity_globs:
+      - sensor.sun_*
+
+# ── History ─────────────────────────────────────────────────
+history:
+  include:
+    domains:
+      - light
+      - switch
+      - sensor
+      - binary_sensor
+      - climate
+
+# ── Logger — keep verbose logging off on Pi 3B+ ─────────────
+logger:
+  default: warning
+  logs:
+    homeassistant.core: warning
+    homeassistant.components.recorder: error
+    homeassistant.components.tplink: info
+    homeassistant.components.esphome: info
+
+# ── Energy ──────────────────────────────────────────────────
+# Entity IDs populated as EP25 plugs are added
+energy:
+
+# ── Sun (used in automations) ───────────────────────────────
+sun:
+
+# ── Template sensors ─────────────────────────────────────────
+template:
+  - sensor:
+      - name: "Total Home Power"
+        unit_of_measurement: "W"
+        device_class: power
+        state: >
+          {% set ns = namespace(total=0) %}
+          {% for entity_id in states.sensor | selectattr('attributes.device_class', 'eq', 'power') | map(attribute='entity_id') | list %}
+            {% if 'current_consumption' in entity_id %}
+              {% set ns.total = ns.total + (states(entity_id) | float(0)) %}
+            {% endif %}
+          {% endfor %}
+          {{ ns.total | round(1) }}
+
+# ── Input booleans for scene state tracking ─────────────────
+input_boolean:
+  movie_mode:
+    name: "Movie Mode"
+    icon: mdi:television-play
+  good_night_active:
+    name: "Good Night Mode"
+    icon: mdi:sleep
+
+# ── Notification groups (persistent only, no cloud) ──────────
+notify:
+  - name: ha_persistent
+    platform: persistent_notification
+
+# ── Media player placeholder (Govee strips, future cast) ────
+# media_player: (add as needed)
+
+# ── Secrets file reference ───────────────────────────────────
+# Create /config/secrets.yaml with:
+#   home_latitude: 40.7128
+#   home_longitude: -74.0060
+#   home_elevation: 10

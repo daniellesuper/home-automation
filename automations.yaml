@@ -1,0 +1,295 @@
+# ============================================================
+# Automations — Home Automation v1
+# HAOS 2024.x+ / HA Core 2024.x syntax
+# All automations defined in YAML for version control
+# ============================================================
+
+# ── 1. GOOD NIGHT ────────────────────────────────────────────
+- id: "auto_good_night"
+  alias: "Good Night"
+  description: "Turn off all lights and non-essential switches at night. Triggers on schedule or dashboard button."
+  mode: single
+  trigger:
+    - platform: time
+      at: "23:00:00"
+    - platform: event
+      event_type: good_night_triggered
+  action:
+    - alias: "Turn off all lights"
+      service: light.turn_off
+      target:
+        entity_id: all
+    - alias: "Turn off non-essential switches"
+      service: switch.turn_off
+      target:
+        entity_id:
+          - switch.living_room_tv_plug
+          - switch.kitchen_counter_plug
+          - switch.office_desk_plug
+    - alias: "Mark movie mode off"
+      service: input_boolean.turn_off
+      target:
+        entity_id: input_boolean.movie_mode
+    - alias: "Mark good night active"
+      service: input_boolean.turn_on
+      target:
+        entity_id: input_boolean.good_night_active
+    - alias: "Persistent notification"
+      service: persistent_notification.create
+      data:
+        title: "Good Night 🌙"
+        message: "All lights off. Sleep well."
+        notification_id: "good_night"
+
+# ── 2. MOTION-ACTIVATED HALLWAY LIGHT ────────────────────────
+- id: "auto_hallway_motion_light"
+  alias: "Hallway Motion Light"
+  description: "Turn on hallway light when motion detected after sunset. Auto-off after 5 minutes."
+  mode: restart
+  trigger:
+    - platform: state
+      entity_id: binary_sensor.hallway_motion
+      to: "on"
+  condition:
+    - condition: sun
+      after: sunset
+      after_offset: "00:00:00"
+    - condition: state
+      entity_id: input_boolean.good_night_active
+      state: "off"
+  action:
+    - alias: "Turn on hallway light at 50%"
+      service: light.turn_on
+      target:
+        entity_id: light.hallway
+      data:
+        brightness_pct: 50
+        color_temp_kelvin: 3000
+    - alias: "Wait for motion to clear + 5 min timeout"
+      wait_for_trigger:
+        - platform: state
+          entity_id: binary_sensor.hallway_motion
+          to: "off"
+          for:
+            minutes: 5
+      timeout:
+        minutes: 10
+      continue_on_timeout: true
+    - alias: "Turn off hallway light"
+      service: light.turn_off
+      target:
+        entity_id: light.hallway
+
+# ── 3. HIGH ENERGY ALERT ─────────────────────────────────────
+- id: "auto_high_energy_alert"
+  alias: "High Energy Alert"
+  description: "Notify when any EP25 plug exceeds 1500W draw (e.g., space heater left on)."
+  mode: parallel
+  max: 5
+  trigger:
+    - platform: numeric_state
+      entity_id:
+        - sensor.living_room_tv_plug_current_consumption
+        - sensor.kitchen_counter_plug_current_consumption
+        - sensor.office_desk_plug_current_consumption
+        - sensor.bedroom_plug_current_consumption
+      above: 1500
+      for:
+        minutes: 1
+  action:
+    - service: persistent_notification.create
+      data:
+        title: "⚡ High Energy Usage"
+        message: >
+          {{ trigger.to_state.attributes.friendly_name | default(trigger.entity_id) }}
+          is drawing {{ trigger.to_state.state | round(0) }}W.
+          Check if this is expected.
+        notification_id: "energy_alert_{{ trigger.entity_id }}"
+
+# ── 4. ALL OFF ───────────────────────────────────────────────
+- id: "auto_all_off"
+  alias: "All Off"
+  description: "Kill everything — all lights and switches. Triggered from dashboard panic button."
+  mode: single
+  trigger:
+    - platform: event
+      event_type: all_off_triggered
+  action:
+    - service: homeassistant.turn_off
+      target:
+        entity_id: all
+    - service: persistent_notification.create
+      data:
+        title: "All Off ✅"
+        message: "Everything has been turned off."
+        notification_id: "all_off"
+
+# ── 5. MOVIE MODE ────────────────────────────────────────────
+- id: "auto_movie_mode_on"
+  alias: "Movie Mode — Activate"
+  description: "Dim living room lights, set Govee strips to ambient blue, disable motion lights."
+  mode: single
+  trigger:
+    - platform: state
+      entity_id: input_boolean.movie_mode
+      to: "on"
+  action:
+    - alias: "Dim overhead lights"
+      service: light.turn_on
+      target:
+        entity_id: light.living_room
+      data:
+        brightness_pct: 15
+        color_temp_kelvin: 2700
+    - alias: "Set Govee strip to ambient blue"
+      service: light.turn_on
+      target:
+        entity_id: light.govee_living_room_strip
+      data:
+        rgb_color: [30, 30, 120]
+        brightness_pct: 40
+    - alias: "Turn off other room lights"
+      service: light.turn_off
+      target:
+        entity_id:
+          - light.kitchen
+          - light.office
+    - service: persistent_notification.create
+      data:
+        title: "🎬 Movie Mode"
+        message: "Lights dimmed. Enjoy the film."
+        notification_id: "movie_mode"
+
+- id: "auto_movie_mode_off"
+  alias: "Movie Mode — Deactivate"
+  description: "Restore normal lighting when movie mode is turned off."
+  mode: single
+  trigger:
+    - platform: state
+      entity_id: input_boolean.movie_mode
+      to: "off"
+  action:
+    - alias: "Restore normal living room brightness"
+      service: light.turn_on
+      target:
+        entity_id: light.living_room
+      data:
+        brightness_pct: 80
+        color_temp_kelvin: 4000
+    - alias: "Restore Govee strip to white"
+      service: light.turn_on
+      target:
+        entity_id: light.govee_living_room_strip
+      data:
+        color_temp_kelvin: 4000
+        brightness_pct: 70
+    - service: persistent_notification.dismiss
+      data:
+        notification_id: "movie_mode"
+
+# ── 6. ADAPTIVE LIGHTING ─────────────────────────────────────
+# Shifts color temperature throughout the day without custom integration
+# Morning: cool/energizing → Afternoon: neutral → Evening: warm → Night: very warm
+- id: "auto_adaptive_morning"
+  alias: "Adaptive Lighting — Morning (6–9 AM)"
+  description: "Cool, bright light for morning energy."
+  mode: single
+  trigger:
+    - platform: time
+      at: "06:00:00"
+  condition:
+    - condition: state
+      entity_id: input_boolean.good_night_active
+      state: "off"
+  action:
+    - service: light.turn_on
+      target:
+        entity_id: group.all_lights
+      data:
+        color_temp_kelvin: 5500
+        brightness_pct: 90
+        transition: 300
+
+- id: "auto_adaptive_afternoon"
+  alias: "Adaptive Lighting — Afternoon (12 PM)"
+  description: "Neutral light for daytime work."
+  mode: single
+  trigger:
+    - platform: time
+      at: "12:00:00"
+  condition:
+    - condition: state
+      entity_id: input_boolean.good_night_active
+      state: "off"
+  action:
+    - service: light.turn_on
+      target:
+        entity_id: group.all_lights
+      data:
+        color_temp_kelvin: 4500
+        brightness_pct: 85
+        transition: 300
+
+- id: "auto_adaptive_evening"
+  alias: "Adaptive Lighting — Evening (Sunset)"
+  description: "Warm, relaxing light as the sun goes down."
+  mode: single
+  trigger:
+    - platform: sun
+      event: sunset
+      offset: "00:00:00"
+  condition:
+    - condition: state
+      entity_id: input_boolean.good_night_active
+      state: "off"
+    - condition: state
+      entity_id: input_boolean.movie_mode
+      state: "off"
+  action:
+    - service: light.turn_on
+      target:
+        entity_id: group.all_lights
+      data:
+        color_temp_kelvin: 3000
+        brightness_pct: 70
+        transition: 900
+
+- id: "auto_adaptive_night"
+  alias: "Adaptive Lighting — Night (9 PM)"
+  description: "Very warm, dim light for wind-down."
+  mode: single
+  trigger:
+    - platform: time
+      at: "21:00:00"
+  condition:
+    - condition: state
+      entity_id: input_boolean.good_night_active
+      state: "off"
+    - condition: state
+      entity_id: input_boolean.movie_mode
+      state: "off"
+  action:
+    - service: light.turn_on
+      target:
+        entity_id: group.all_lights
+      data:
+        color_temp_kelvin: 2200
+        brightness_pct: 40
+        transition: 600
+
+# ── 7. GOOD NIGHT — AUTO-CLEAR IN MORNING ────────────────────
+- id: "auto_good_night_clear"
+  alias: "Clear Good Night Flag at Sunrise"
+  description: "Reset the good_night_active flag each morning so automations resume."
+  mode: single
+  trigger:
+    - platform: sun
+      event: sunrise
+      offset: "00:30:00"
+  action:
+    - service: input_boolean.turn_off
+      target:
+        entity_id: input_boolean.good_night_active
+    - service: persistent_notification.dismiss
+      data:
+        notification_id: "good_night"

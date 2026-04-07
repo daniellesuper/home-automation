@@ -1,0 +1,187 @@
+# ============================================================
+# Lovelace — Energy Dashboard
+# Per-plug power monitoring via Kasa EP25
+# Requires HACS cards: mushroom, button-card, mini-graph-card
+# ============================================================
+
+title: Energy
+views:
+  - title: Energy
+    path: energy
+    icon: mdi:lightning-bolt
+    panel: false
+    badges: []
+    cards:
+      # ── Total power summary ────────────────────────────────
+      - type: horizontal-stack
+        cards:
+          - type: custom:mushroom-template-card
+            primary: "Total Power"
+            secondary: >
+              {{ states('sensor.total_home_power') | float(0) | round(0) }} W live draw
+            icon: mdi:transmission-tower
+            icon_color: >
+              {% set w = states('sensor.total_home_power') | float(0) %}
+              {% if w > 2000 %}red{% elif w > 1000 %}orange{% else %}green{% endif %}
+
+          - type: custom:button-card
+            name: "Energy Report"
+            icon: mdi:file-chart
+            color_type: card
+            color: "rgba(40,100,160,0.8)"
+            styles:
+              card: [border-radius: 12px, height: 70px]
+              name: [color: white, font-size: 13px]
+              icon: [color: white, width: 24px]
+            tap_action:
+              action: call-service
+              service: script.daily_energy_report
+
+      # ── Live power graph (rolling 1h) ──────────────────────
+      - type: custom:mini-graph-card
+        name: "Total Home Power (1 hour)"
+        icon: mdi:lightning-bolt
+        entities:
+          - entity: sensor.total_home_power
+            name: "Total W"
+        hours_to_show: 1
+        points_per_hour: 60
+        line_width: 2
+        show:
+          extrema: true
+          average: true
+          labels: true
+        color_thresholds:
+          - value: 0
+            color: "#43A047"
+          - value: 1000
+            color: "#FB8C00"
+          - value: 2000
+            color: "#E53935"
+
+      # ── Per-plug current draw ──────────────────────────────
+      - type: custom:mushroom-title-card
+        title: "Per-Plug Power"
+        subtitle: "Kasa EP25 energy monitoring"
+
+      - type: grid
+        columns: 2
+        square: false
+        cards:
+          - type: custom:mushroom-template-card
+            primary: "Living Room TV"
+            secondary: >
+              {{ states('sensor.living_room_tv_plug_current_consumption') | default('—') }} W now
+              · {{ states('sensor.living_room_tv_plug_today_energy') | default('—') }} kWh today
+            icon: mdi:television
+            icon_color: >
+              {% set w = states('sensor.living_room_tv_plug_current_consumption') | float(0) %}
+              {% if w > 1500 %}red{% elif w > 200 %}orange{% elif w > 0 %}green{% else %}grey{% endif %}
+            tap_action:
+              action: more-info
+              entity: sensor.living_room_tv_plug_current_consumption
+
+          - type: custom:mushroom-template-card
+            primary: "Kitchen Counter"
+            secondary: >
+              {{ states('sensor.kitchen_counter_plug_current_consumption') | default('—') }} W now
+              · {{ states('sensor.kitchen_counter_plug_today_energy') | default('—') }} kWh today
+            icon: mdi:countertop
+            icon_color: >
+              {% set w = states('sensor.kitchen_counter_plug_current_consumption') | float(0) %}
+              {% if w > 1500 %}red{% elif w > 200 %}orange{% elif w > 0 %}green{% else %}grey{% endif %}
+            tap_action:
+              action: more-info
+              entity: sensor.kitchen_counter_plug_current_consumption
+
+          - type: custom:mushroom-template-card
+            primary: "Office Desk"
+            secondary: >
+              {{ states('sensor.office_desk_plug_current_consumption') | default('—') }} W now
+              · {{ states('sensor.office_desk_plug_today_energy') | default('—') }} kWh today
+            icon: mdi:desktop-tower
+            icon_color: >
+              {% set w = states('sensor.office_desk_plug_current_consumption') | float(0) %}
+              {% if w > 1500 %}red{% elif w > 200 %}orange{% elif w > 0 %}green{% else %}grey{% endif %}
+            tap_action:
+              action: more-info
+              entity: sensor.office_desk_plug_current_consumption
+
+          - type: custom:mushroom-template-card
+            primary: "Bedroom"
+            secondary: >
+              {{ states('sensor.bedroom_plug_current_consumption') | default('—') }} W now
+              · {{ states('sensor.bedroom_plug_today_energy') | default('—') }} kWh today
+            icon: mdi:bed
+            icon_color: >
+              {% set w = states('sensor.bedroom_plug_current_consumption') | float(0) %}
+              {% if w > 1500 %}red{% elif w > 200 %}orange{% elif w > 0 %}green{% else %}grey{% endif %}
+            tap_action:
+              action: more-info
+              entity: sensor.bedroom_plug_current_consumption
+
+      # ── Today's energy bar chart ───────────────────────────
+      - type: custom:mini-graph-card
+        name: "Today's Energy by Plug (kWh)"
+        icon: mdi:chart-bar
+        entities:
+          - entity: sensor.living_room_tv_plug_today_energy
+            name: "TV"
+          - entity: sensor.kitchen_counter_plug_today_energy
+            name: "Kitchen"
+          - entity: sensor.office_desk_plug_today_energy
+            name: "Office"
+          - entity: sensor.bedroom_plug_today_energy
+            name: "Bedroom"
+        hours_to_show: 24
+        points_per_hour: 1
+        aggregate_func: max
+        line_width: 2
+        show:
+          legend: true
+          average: false
+          extrema: false
+
+      # ── High-draw alerts summary ───────────────────────────
+      - type: custom:mushroom-title-card
+        title: "Alerts"
+        subtitle: "Devices drawing over 1500W"
+
+      - type: conditional
+        conditions:
+          - entity: sensor.living_room_tv_plug_current_consumption
+            state_not: unavailable
+        card:
+          type: custom:mushroom-template-card
+          primary: "High Draw Monitor"
+          secondary: >
+            {% set ns = namespace(alerts=[]) %}
+            {% if states('sensor.living_room_tv_plug_current_consumption') | float(0) > 1500 %}
+              {% set ns.alerts = ns.alerts + ['TV plug: ' ~ states('sensor.living_room_tv_plug_current_consumption') ~ 'W'] %}
+            {% endif %}
+            {% if states('sensor.kitchen_counter_plug_current_consumption') | float(0) > 1500 %}
+              {% set ns.alerts = ns.alerts + ['Kitchen: ' ~ states('sensor.kitchen_counter_plug_current_consumption') ~ 'W'] %}
+            {% endif %}
+            {% if ns.alerts | length > 0 %}
+              ⚠️ {{ ns.alerts | join(' | ') }}
+            {% else %}
+              ✅ All plugs within normal range
+            {% endif %}
+          icon: mdi:alert-circle
+          icon_color: >
+            {% set total = states('sensor.total_home_power') | float(0) %}
+            {% if total > 3000 %}red{% elif total > 1500 %}orange{% else %}green{% endif %}
+
+      # ── HA Native Energy Panel link ────────────────────────
+      - type: custom:button-card
+        name: "Open HA Energy Dashboard"
+        icon: mdi:home-lightning-bolt
+        color_type: card
+        color: "rgba(30,80,160,0.8)"
+        styles:
+          card: [border-radius: 12px, height: 60px, width: 100%]
+          name: [color: white, font-size: 14px]
+          icon: [color: white, width: 24px]
+        tap_action:
+          action: navigate
+          navigation_path: /energy
