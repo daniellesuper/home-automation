@@ -84,7 +84,7 @@ Converting in the device firmware means HA always receives °F — no template s
 
 | Item | Status | Notes |
 |------|--------|-------|
-| Amazon Smart Thermostat | ❌ No integration | Must replace. Ecobee Lite recommended (see docs/device-inventory.md) |
+| Amazon Smart Thermostat | ⚠️ HACS integration | Integrated via Alexa Media Player (HACS) by alandtse. Entity: `climate.amazon_thermostat`. Manual setup required: install HACS integration, sign in with Amazon account. Not fully local — cloud-assisted auth. |
 | Govee local API | ⚠️ Model-dependent | Some Govee models cloud-only. Enable LAN Control in app and test; replace if it fails. |
 | Voice processing | 🔮 v2 | Pi 3B+ can't run Whisper/Piper. Wyoming satellite plan is in PLAN.md. |
 | HA Energy dashboard wiring | 🔧 Manual step | Energy entities need to be configured in Settings → Energy after EP25 plugs are added |

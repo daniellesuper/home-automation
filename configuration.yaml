@@ -129,6 +129,21 @@ notify:
   - name: ha_persistent
     platform: persistent_notification
 
+# ── Climate — Amazon Smart Thermostat via HACS ──────────────
+# Integration: Alexa Media Player (HACS) by alandtse
+#   GitHub: https://github.com/alandtse/alexa_media_player
+#   Install via HACS → Integrations → search "Alexa Media Player"
+#   After setup, the Amazon Smart Thermostat is exposed as a climate entity.
+#   Requires Amazon account sign-in through the integration config flow.
+#
+# Placeholder entity ID (populated after HACS integration setup):
+#   climate.amazon_thermostat
+#
+# Note: This integration requires cloud auth to Amazon — thermostat commands
+# route through Alexa but execute locally on the device. It is the best
+# available option short of replacing the thermostat entirely.
+# climate: (no static config needed — entity auto-registered by alexa_media_player)
+
 # ── Media player placeholder (Govee strips, future cast) ────
 # media_player: (add as needed)
 

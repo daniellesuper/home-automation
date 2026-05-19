@@ -79,16 +79,15 @@ Last updated: 2026-04-07
 
 ## Thermostat
 
-| Device | Status | Action |
-|--------|--------|--------|
-| Amazon Smart Thermostat | ❌ Alexa-locked, zero HA integration | Control manually for now. Replace by v1.5. |
+> Integration: **Alexa Media Player** (HACS) by alandtse
+> Install: HACS → Integrations → search "Alexa Media Player"
+> GitHub: https://github.com/alandtse/alexa_media_player
+> After setup, the Amazon Smart Thermostat is exposed as `climate.amazon_thermostat`
+> Note: Requires Amazon account auth through the integration config flow (cloud-assisted, not fully local)
 
-### Replacement Options (pick one)
-
-| Option | Cost | Local? | Notes |
-|--------|------|--------|-------|
-| Ecobee Lite (EB-STATE6-01) | ~$150 | ✅ (HomeKit Controller) | Best UX, native HA integration |
-| Honeywell Home T6 Pro Z-Wave (TH6320ZW2003) | ~$120 + $35 Z-Wave stick | ✅ 100% local | Requires Zooz ZST39 or Nortek HUSBZB-1 |
+| Device | Entity ID | Status | Notes |
+|--------|-----------|--------|-------|
+| Amazon Smart Thermostat | climate.amazon_thermostat | ⚠️ HACS (cloud-assisted) | Integrated via Alexa Media Player HACS integration. Manual setup required — see integration notes above. |
 
 ---
 
@@ -143,6 +142,6 @@ IoT devices on dynamic IPs will cause entity drift in HA.
 | Device | Why | Priority | Replacement |
 |--------|-----|----------|-------------|
 | Alexa smart plugs | Cloud-locked | 🔴 v1 blocker | Kasa EP25 |
-| Amazon Smart Thermostat | Alexa-locked, no HA integration | 🟡 v1.5 | Ecobee Lite or Honeywell Z-Wave |
+| Amazon Smart Thermostat | Cloud-assisted via HACS Alexa Media Player | 🟡 optional | Replace with Ecobee Lite or Honeywell Z-Wave for 100% local |
 | Echo Dots (×3) | Cannot run Wyoming | 🟢 v2 | Pi Zero 2W + ReSpeaker |
 | Any Govee that fails local API | Cloud-only model | 🟡 as encountered | WLED strip or Kasa bulb |

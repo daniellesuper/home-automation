@@ -41,6 +41,28 @@
         message: "All lights off. Sleep well."
         notification_id: "good_night"
 
+# ── 1b. GOOD NIGHT — THERMOSTAT SETBACK ─────────────────────
+- id: "auto_good_night_thermostat"
+  alias: "Good Night — Thermostat Sleep Setpoint"
+  description: "Set Amazon Smart Thermostat to heat_cool mode at 68°F sleep setpoint when Good Night fires."
+  mode: single
+  trigger:
+    - platform: event
+      event_type: good_night_triggered
+  action:
+    - alias: "Set thermostat to sleep setpoint"
+      service: climate.set_hvac_mode
+      target:
+        entity_id: climate.amazon_thermostat
+      data:
+        hvac_mode: heat_cool
+    - alias: "Set sleep temperature to 68F"
+      service: climate.set_temperature
+      target:
+        entity_id: climate.amazon_thermostat
+      data:
+        temperature: 68
+
 # ── 2. MOTION-ACTIVATED HALLWAY LIGHT ────────────────────────
 - id: "auto_hallway_motion_light"
   alias: "Hallway Motion Light"

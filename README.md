@@ -8,6 +8,21 @@ Kasa EP25 smart plugs with energy monitoring — all local.
 
 ---
 
+## Primary Interface — HA Companion App
+
+The **official Home Assistant Companion app** is the primary mobile interface for this setup.
+
+| Platform | Link |
+|----------|------|
+| iOS | https://apps.apple.com/app/home-assistant/id1099568401 |
+| Android | https://play.google.com/store/apps/details?id=io.homeassistant.companion.android |
+
+Install the app, point it to `http://homeassistant.local:8123`, and log in with your HA credentials.
+
+The custom Lovelace dashboards in the `lovelace/` folder are optional supplements — useful for the iPad kiosk display but not required for day-to-day mobile control.
+
+---
+
 ## Architecture
 
 ```
